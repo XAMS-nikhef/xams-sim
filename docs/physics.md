@@ -198,7 +198,9 @@ tuned)** in `materials.yaml` `gas_xenon.transport`:
 `diffusion_table` (new, 2026-11-20) are smoothed by hand (~10 % noise at low field); outside them the end values
 hold. Raw PyBoltz points: v 0.93 ± 0.10 mm/µs, D_L 133, D_T 1034 cm²/s at 0.1 kV/cm. Studies:
 `2026-10-31_sr2026_3_r900/analysis/pyboltz_gxe_fine.py`, `2026-11-19_sr2026_3_t16_t18/analysis/pyboltz_gxe_lowfield.py`.
-Sanity check: 1.53 ± 0.03 mm/µs at 500 V/cm, 760 Torr, 295 K vs 1.42 ± 0.03 measured.
+Sanity check at the conditions of the gas-xenon measurement of Njoya et al. (NIM A 972 (2020) 163965,
+arXiv:1911.11580): 1.41 ± 0.04 mm/µs at 500 V/cm, 1.5 bar (1125 Torr), 295 K vs 1.42 ± 0.03 measured. (The earlier
+check at 760 Torr, 1.54 mm/µs, used the wrong pressure.) Study: `2026-10-31_sr2026_3_r900/analysis/pyboltz_njoya.py`.
 
 **Random walk (EL model v3, PR #50):** from every start point 64 electrons (`EL_ELECTRONS`) move along d = −E/|E|:
 
