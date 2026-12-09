@@ -257,6 +257,9 @@ position.*
 - m₁₀ fit: fast model that redraws NEST quanta for the true sites and applies the detector response of the same events
   (seconds per evaluation). χ² with statistical errors only, not inflated. Photons/electrons of NEST at 662 keV are
   6.4 % above the data's independently of W (W conventions 13.7 vs 13.46 eV differ by 1.8 %).
+- Resolution and corrections: corrected with position maps of 8 mm binning in the convention of the simulation,
+  instead of the procedure of the data, the simulated photopeaks are 25–35 % broader than measured; with the
+  procedure of the data the photopeak widths agree.
 - The simulations of the paper were tuned to an earlier Doke line (g1 = 0.0686, g2_top = 0.264) and use m₁₀ = 0.0711 ±
   0.0009 at 97 V/cm; differences about 1 %.
 
