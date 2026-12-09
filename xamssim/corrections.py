@@ -19,6 +19,12 @@ lineage, so products of an older calibration are never used for a newer one.
 A calibration measured on one run applies to all runs of the same *condition* (`xamssim.condition`: state and maps,
 i.e. the same truth); runs of another condition are refused. Values never change under a run's feet: a new calibration
 gets the next version (pass 1 = truth, version 0; pass 2 = calibrated, version 1, ...).
+
+MC3 (2026-12-09): `sr_corrections` (tau {"fixed_us"}, g1, g2_top, energy_calibrated) and `sr_maps` (S1 / S2_top (x, y)
+maps, S1(z)) as for the data, which amstrax applies in SR mode (amstrax_files `_global_MC3.json`). A quantity that
+depends only on the maps (the (x, y) maps) may be measured on a named set of runs of several states with identical map
+keys (`also_from`, `--also-from`); the calibration is still stored per condition (the lifetime, S1(z) in drift time and
+g1 / g2_top depend on the state).
 """
 from __future__ import annotations
 
@@ -28,7 +34,8 @@ from pathlib import Path
 
 from .config import MC_RUN_NUMBERS, ConfigError
 
-KEYS = ("elife", "gain_to_pe_array", "drift_time_gate", "drift_time_cathode")    # per-run corrections (MC2)
+KEYS = ("elife", "gain_to_pe_array", "drift_time_gate", "drift_time_cathode",    # per-run corrections (MC2)
+        "sr_corrections", "sr_maps")                                            # SR mode as for data (MC3)
 INFO = ("method", "analysis_commit")                                            # optional, describes a calibration
 
 
@@ -107,6 +114,8 @@ def _fmt(v) -> str:
         return "-"
     if isinstance(v, (list, tuple)):
         return f"[{len(v)} values]"
+    if isinstance(v, dict):
+        return f"{{{len(v)} keys}}"
     return f"{v:.6g}"
 
 
@@ -116,17 +125,31 @@ def _diff(t, m) -> str:
     return "differs" if t != m else "same"
 
 
-def set_calibrated(values: dict, from_run: int, numbers: list[int], dry_run: bool = False, log=print) -> int:
+def set_calibrated(values: dict, from_run: int, numbers: list[int], dry_run: bool = False, log=print,
+                   also_from: tuple[int, ...] = ()) -> int:
     """Store a calibration (values measured on run from_run) in the run documents of the given runs, which must have
-    the same condition as from_run; production runs also in run.runs_mc. Returns the number of runs updated."""
+    the same condition as from_run; production runs also in run.runs_mc. also_from: further runs the calibration was
+    (partly) measured on, which must have the same map keys (`xamssim.maps`) as from_run (their state may differ);
+    recorded as from_runs. Returns the number of runs updated."""
     from . import rundb
     vals = {k: v for k, v in values.items() if k in KEYS}
     unknown = sorted(set(values) - set(KEYS) - set(INFO))
     if unknown or not vals:
         raise ConfigError(f"calibration values: expected some of {KEYS} (+ {INFO}), got {sorted(values)}")
-    cond = load(from_run).get("xamssim", {}).get("condition")
+    src = load(from_run).get("xamssim", {})
+    cond = src.get("condition")
     if cond is None:
         raise ConfigError(f"run {from_run} has no xamssim.condition (made before 2026-10-23): rerun it (new number)")
+    also = [int(n) for n in also_from if int(n) != int(from_run)]
+    if also:
+        maps = src.get("maps")
+        if not maps:
+            raise ConfigError(f"run {from_run} has no xamssim.maps: --also-from needs the map keys of the runs")
+        other = {n: load(n).get("xamssim", {}).get("maps") for n in also}
+        bad = sorted(n for n, m in other.items() if m != maps)
+        if bad:
+            raise ConfigError(f"runs {bad} have other map keys than run {from_run}: a calibration measured on them "
+                              "together does not apply")
     if not numbers:
         raise ConfigError("no runs selected")
     docs = [load(n) for n in numbers]
@@ -142,6 +165,7 @@ def set_calibrated(values: dict, from_run: int, numbers: list[int], dry_run: boo
     for d in docs:
         c = corrections(d)
         cal = dict(vals, version=version(d) + 1, from_run=int(from_run), date=now,
+                   **({"from_runs": [int(from_run)] + also} if also else {}),
                    **{k: values[k] for k in INFO if values.get(k)})
         hist = list(c.get("history") or []) + ([c["calibrated"]] if c.get("calibrated") else [])
         log(f"run {d['number']:06d}: calibration version {cal['version']} ({', '.join(sorted(vals))})"

@@ -229,7 +229,8 @@ def cmd_corrections(a) -> int:
     rng = tuple(int(x) for x in a.runs.split("-")) if a.runs else None
     numbers = sorted(set(a.run) | (set(corrections.runs(rng, a.state, a.tag)) if (rng or a.state or a.tag) else set()))
     values = json.loads(open(a.calibrated).read())
-    corrections.set_calibrated(values, a.from_run, numbers, dry_run=a.dry_run)
+    also = tuple(int(x) for x in a.also_from.split(",")) if a.also_from else ()
+    corrections.set_calibrated(values, a.from_run, numbers, dry_run=a.dry_run, also_from=also)
     return 0
 
 
@@ -381,8 +382,11 @@ def main(argv=None) -> int:
                                            "document: show, or store a calibration with --calibrated")
     p.add_argument("run", nargs="*", type=int, help="run number(s)")
     p.add_argument("--calibrated", metavar="JSON", help="calibration values (elife, gain_to_pe_array, drift_time_gate, "
-                                                        "drift_time_cathode; optional method, analysis_commit)")
+                                                        "drift_time_cathode, sr_corrections, sr_maps; optional method, "
+                                                        "analysis_commit)")
     p.add_argument("--from-run", type=int, help="the run the calibration was measured on")
+    p.add_argument("--also-from", metavar="N,M", help="further runs it was measured on (same map keys as --from-run, "
+                                                      "state may differ; e.g. (x, y) maps from MA + P4B Cs runs)")
     p.add_argument("--runs", metavar="A-B", help="also all runs in this number range")
     p.add_argument("--state", help="also all runs of this state")
     p.add_argument("--tag", help="also all runs with this tag")

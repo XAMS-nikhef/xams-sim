@@ -83,3 +83,28 @@ def test_run_number_is_one_simulation(tmp_path):
     with pytest.raises(ConfigError, match="new run number"):         # another simulation under the same number
         amstrax_io._keep_calibration(sf, "990001", {"number": 990001, "xamssim": {"run_key": "k2", "corrections": {}}})
     amstrax_io._keep_calibration(sf, "990002", dict(doc))             # a new run: nothing to keep
+
+
+MAPS = {"s2_pattern": "a", "extraction_el": "b"}
+SR_MAPS = {"edges_mm": [-2.0, 0.0, 2.0], "s1_rel": [[1.0, 0.9], [1.1, 1.0]], "s2_top_rel": [[1.0, 0.8], [1.2, 1.0]]}
+
+
+def test_sr_values_and_run_set(store):
+    """MC3: sr_corrections / sr_maps are calibration values; (x, y) maps from a run set of two states with the same map
+    keys, stored per condition."""
+    write(store, 990001, state="ma", condition="c_ma", maps=MAPS)
+    write(store, 990002, state="p4b", condition="c_p4b", maps=MAPS)
+    write(store, 990003, state="p4b", condition="c_p4b", maps=MAPS)
+    write(store, 990004, state="d25", condition="c_d25", maps={"s2_pattern": "a", "extraction_el": "other"})
+    cal = {"sr_maps": SR_MAPS, "sr_corrections": {"tau": {"fixed_us": 707.0}, "g1": 0.07, "g2_top": 0.26,
+                                                  "energy_calibrated": True}, "method": "mc3"}
+    n = corrections.set_calibrated(cal, 990002, [990002, 990003], also_from=(990001,), log=lambda *a: None)
+    assert n == 2
+    c = corrections.corrections(corrections.load(990003))["calibrated"]
+    assert c["sr_maps"] == SR_MAPS and c["sr_corrections"]["tau"] == {"fixed_us": 707.0}
+    assert c["from_run"] == 990002 and c["from_runs"] == [990002, 990001] and c["version"] == 1
+    with pytest.raises(ConfigError, match="another condition"):        # stored per condition: MA is not P4B
+        corrections.set_calibrated(cal, 990002, [990001], also_from=(990001,), log=lambda *a: None)
+    with pytest.raises(ConfigError, match="other map keys"):
+        corrections.set_calibrated(cal, 990002, [990002], also_from=(990004,), log=lambda *a: None)
+    assert corrections._fmt(SR_MAPS) == "{3 keys}"
