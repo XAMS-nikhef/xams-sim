@@ -1,4 +1,6 @@
 site_name: XAMS simulation (xams-sim)
+site_url: https://xams-nikhef.github.io/xams-sim/
+repo_url: https://github.com/XAMS-nikhef/xams-sim
 site_description: Geant4 optical simulation of the XAMS TPC — how it works, how to run it, how to analyse it
 docs_dir: docs
 strict: true
