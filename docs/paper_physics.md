@@ -126,7 +126,8 @@ a bar and over a bar crossing; grey: the foil.*
   fields (data 2–3 % slower above 100 V/cm). At 183 K NEST is slower and the data would be faster at all fields.
 - Lifetime: binomial survival exp(−t/τ); τ = 1044 µs, 96 % survive the full 38.5 µs drift.
 - Diffusion: D_L = 25 cm²/s, D_T = 55 cm²/s (typical of measurements at a few hundred V/cm). XAMS measures
-  D_T = 54.1 ± 3.5 cm²/s at 97 V/cm with no field dependence between 25 and 140 V/cm (mesh paper). The XAMS S2 widths
+  D_T = 50.2 ± 1.2 (stat) ± 3.8 (syst) cm²/s at 97 V/cm, with no field dependence between 25 and 140 V/cm (mesh
+  paper, with space charge of the cloud). The XAMS S2 widths
   suggest D_L ≈ 20 cm²/s, which would make the S2 width at the cathode 2 % smaller.
 - Cloud: σ_xy = √(σ_track² + 2·D_T·t), σ_z = √(σ_track² + 2·D_L·t), σ_track = 0.2 mm (estimate, not fitted). Arrival
   time spread σ_t = √(2·D_L·t)/v̄ ≈ 0.33 µs at the cathode at 97 V/cm. σ_xy = 0.68 mm at the cathode.
