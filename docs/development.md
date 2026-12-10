@@ -58,7 +58,10 @@ through `xamssim.config.DATA` (`$XAMSSIM_DATA` to put it elsewhere).
 
 ## Publishing the manual
 
-The manual is published at <https://www.nikhef.nl/~xamsdata/xams-sim/>, behind
+The manual is published in two places: publicly on GitHub Pages at
+<https://xams-nikhef.github.io/xams-sim/> (workflow `.github/workflows/pages.yml`, on
+every push to `main` that touches the manual), and at
+<https://www.nikhef.nl/~xamsdata/xams-sim/>, behind
 Nikhef SSO (Nikhef members), the same way and through the same account as the
 XAMS handbook (handbook: *Publishing the handbook at NIKHEF*).
 

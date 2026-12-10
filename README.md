@@ -1,5 +1,14 @@
 # xams-sim — XAMS simulation
 
+[![manual](https://github.com/XAMS-nikhef/xams-sim/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/XAMS-nikhef/xams-sim/actions/workflows/docs.yml)
+[![pages](https://github.com/XAMS-nikhef/xams-sim/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/XAMS-nikhef/xams-sim/actions/workflows/pages.yml)
+[![license](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
+[![documentation](https://img.shields.io/badge/docs-online-blue.svg)](https://xams-nikhef.github.io/xams-sim/)
+![Python](https://img.shields.io/badge/python-%E2%89%A5%203.11-blue.svg)
+![Geant4](https://img.shields.io/badge/Geant4-11.3-blue.svg)
+
+**Documentation:** https://xams-nikhef.github.io/xams-sim/ (also in `docs/`, `mkdocs serve`).
+
 The program that simulates the XAMS TPC (repository `XAMS-nikhef/xams-sim`; until 2026-10-18 `acolijn/xams-optical-sim`,
 last state of that layout: tag `optical-sim-final`). This repository holds the **program and the definition of the
 detector**; studies made with it live in **`../simulations/`** (own repository), all outputs in **`../simulations/data/`**.
