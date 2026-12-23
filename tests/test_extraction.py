@@ -99,12 +99,11 @@ def test_el_yield_scale_scales_s2_photons():
     from xamssim.plugins.extraction import XamsExtractionEL
 
     def fake_el(u, v, key):
-        n = len(u)
-        return {"ext_eff": np.ones(n), "n_el": np.full(n, 100.0),
-                "t_q_us": np.tile(np.linspace(0.1, 1.0, len(QUANTILES)), (n, 1))}[key]
+        return {"ext_eff": np.ones(u.shape), "n_el": np.full(u.shape, 100.0),
+                "t_q_us": np.broadcast_to(np.linspace(0.1, 1.0, len(QUANTILES)), u.shape + (len(QUANTILES),))}[key]
 
     dt = strax.time_fields + [(k, np.float32) for k in ("x_obs", "y_obs", "z", "drift_time_mean", "drift_time_spread")] + \
-        [("vol_id", np.int16), ("n_electron_interface", np.int32)]
+        [("vol_id", np.int16), ("n_electron_interface", np.int32), ("x_cross", np.float32, 16), ("y_cross", np.float32, 16)]
     d = np.zeros(2000, dtype=dt)
     d["z"], d["vol_id"], d["n_electron_interface"] = -2.0, 1, 50
     out = {}
@@ -118,3 +117,30 @@ def test_el_yield_scale_scales_s2_photons():
         out[scale] = (r["n_s2_photons"].mean(), r["el_photons_per_electron"][0])
     assert out[1.0][1] == pytest.approx(100.0) and out[0.5][1] == pytest.approx(50.0)
     assert out[0.5][0] / out[1.0][0] == pytest.approx(0.5, rel=0.01)
+
+
+def test_el_averaged_over_crossings():
+    """The EL of a cluster is that of its single gate crossings: mean efficiency, light-weighted photons per electron,
+    pooled emission times; crossings that do not reach the surface (NaN) do not count (2026-12-23)."""
+    pytest.importorskip("fuse")
+    from xamssim.elmap import QUANTILES
+    from xamssim.plugins.extraction import XamsExtractionEL, pooled_quantiles
+
+    q = QUANTILES * 1000.0                                                     # flat profile, 0 ... 1000 ns
+    one = pooled_quantiles(np.tile(q, (3, 16, 1)), np.ones((3, 16)))
+    assert np.allclose(one, q, atol=15)                                        # equal crossings: unchanged
+    two = pooled_quantiles(np.stack([q, q + 5000 * (QUANTILES > 0)])[None], np.array([[1.0, 0.0]]))
+    assert np.allclose(two, q, atol=30)                                        # no light, no weight
+
+    def el(u, v, key):                                                         # left / right half of the cell differ
+        right = u > 0
+        return {"ext_eff": np.where(right, 1.0, 0.5), "n_el": np.where(right, 100.0, 200.0),
+                "t_q_us": np.where(right[..., None], 2.0, 1.0) * QUANTILES}[key]
+
+    d = np.zeros(1, dtype=[("x_obs", "f4"), ("y_obs", "f4"), ("x_cross", "f4", 16), ("y_cross", "f4", 16)])
+    d["x_cross"][0] = [0.08] * 4 + [0.18] * 4 + [np.nan] * 8                   # cell 0 ... 2.6 mm, centre 1.3 mm
+    p = XamsExtractionEL()
+    p.el, p.cos, p.sin, p.config = el, 1.0, 0.0, dict(mesh_pitch_mm=2.6)
+    ext, nel, tq = p.at_crossings(d)
+    assert ext[0] == pytest.approx(0.75) and ext[0] * nel[0] == pytest.approx(100.0)
+    assert 1000 * 0.5 < tq[0][9] < 2000 * 0.5                                  # median between the two profiles
